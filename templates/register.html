@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-5">
+  <div class="card panel mx-auto" style="max-width:480px">
+    <div class="card-body p-4">
+      <div class="text-center mb-3"><i class="bi bi-person-plus fs-1" style="color:#e4002b"></i>
+        <h4 class="fw-bold mt-2 mb-0">Create account</h4><small class="text-muted">Students and instructors</small></div>
+      <form method="post">
+        <label class="form-label">Full name</label>
+        <input class="form-control mb-2" name="full_name" maxlength="100">
+        <label class="form-label">Email</label>
+        <input class="form-control mb-2" type="email" name="email" maxlength="120">
+        <label class="form-label">Username</label>
+        <input class="form-control mb-2" name="username" required minlength="3" maxlength="50">
+        <label class="form-label">Password</label>
+        <input class="form-control mb-2" type="password" name="password" required minlength="6">
+        <label class="form-label">I am a</label>
+        <select class="form-select mb-2" name="role" id="role">
+          <option value="student">Student</option>
+          <option value="instructor">Instructor</option>
+        </select>
+        <div id="codebox" class="d-none">
+          <label class="form-label">Instructor access code</label>
+          <input class="form-control mb-2" name="code" autocomplete="off">
+        </div>
+        <button class="btn btn-danger w-100 py-2 mt-2"><i class="bi bi-person-check"></i> Register</button>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+const r=document.getElementById('role'),b=document.getElementById('codebox');
+r.addEventListener('change',()=>b.classList.toggle('d-none',r.value!=='instructor'));
+</script>
+{% endblock %}

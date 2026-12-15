@@ -1,11 +1,20 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="col-md-4 mx-auto">
-  <h3>Instructor login</h3>
-  <form method="post">
-    <input class="form-control mb-2" name="username" placeholder="Username" required>
-    <input class="form-control mb-2" type="password" name="password" placeholder="Password" required>
-    <button class="btn btn-primary w-100">Login</button>
-  </form>
+<div class="container py-5">
+  <div class="card panel mx-auto" style="max-width:420px">
+    <div class="card-body p-4">
+      <div class="text-center mb-3"><i class="bi bi-person-lock fs-1" style="color:#e4002b"></i>
+        <h4 class="fw-bold mt-2 mb-0">Instructor login</h4><small class="text-muted">Sign in to post announcements</small></div>
+      <form method="post">
+        <label class="form-label">Username</label>
+        <div class="input-group mb-3"><span class="input-group-text"><i class="bi bi-person"></i></span>
+          <input class="form-control" name="username" required autofocus></div>
+        <label class="form-label">Password</label>
+        <div class="input-group mb-4"><span class="input-group-text"><i class="bi bi-key"></i></span>
+          <input class="form-control" type="password" name="password" required></div>
+        <button class="btn btn-danger w-100 py-2"><i class="bi bi-box-arrow-in-right"></i> Login</button>
+      </form>
+    </div>
+  </div>
 </div>
 {% endblock %}
