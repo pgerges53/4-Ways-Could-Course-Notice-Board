@@ -1,0 +1,92 @@
+THESE THE COMMANDS WE TESTED THE PROJECT BY USING IT DURING THE DISCUSSION.
+
+
+
+# ===== 0) PREPARE (before the demo) =====
+docker start db web
+minikube start --driver=podman --container-runtime=cri-o --force
+cd ~/noticeboard/k8s
+ 
+# ===== 1) STAGE 1: VM =====
+# Browser (Windows): http://192.168.192.132
+
+systemctl is-active noticeboard nginx postgresql
+curl -i http://127.0.0.1/health
+ 
+# ===== 2) STAGE 2: CONTAINERS =====
+# Browser (VM): http://127.0.0.1:8080
+
+docker ps --filter name=web --filter name=db
+docker network inspect nbnet
+docker volume ls
+docker restart db
+ 
+# ===== 3) STAGE 3: KUBERNETES =====
+# Browser (VM): http://192.168.49.2:30080
+
+kubectl apply -f db.yaml
+kubectl set env deployment/web DB_HOST=db
+kubectl rollout status deployment/db
+kubectl rollout status deployment/web
+kubectl exec deploy/web -- python seed.py
+kubectl get deployment,svc,pods
+# self-healing
+kubectl delete $(kubectl get pods -l app=web -o name | head -1)
+kubectl get pods
+
+# scaling 2 -> 4 -> 2
+
+kubectl scale deployment web --replicas=4
+kubectl rollout status deployment/web
+kubectl get pods
+kubectl scale deployment web --replicas=2
+ 
+# ===== 4) STAGE 4: HYBRID =====
+
+kubectl set env deployment/web DB_HOST=192.168.192.132
+kubectl delete -f db.yaml
+kubectl rollout status deployment/web
+
+# >> add an announcement in the browser (no expiry date), then:
+
+sudo -u postgres psql -d noticeboard -c "SELECT id,title FROM announcements;"
+kubectl delete pod -l app=web
+kubectl wait --for=condition=ready pod -l app=web --timeout=90s
+
+# >> refresh the browser: the announcement is still there
+
+kubectl scale deployment web --replicas=4
+kubectl rollout status deployment/web
+kubectl get pods
+kubectl scale deployment web --replicas=2
+ 
+# ===== 5) POD CHOSEN BY THE DOCTOR =====
+# replace POD_NAME with the real name from "kubectl get pods"
+
+kubectl get pods
+kubectl delete pod POD_NAME
+kubectl get pods
+curl http://192.168.49.2:30080/health
+ 
+# ===== 6) SHOW THE DATA (if asked) =====
+
+echo "######## VM DATABASE (Stage 1 + 4) ########"
+sudo -u postgres psql -d noticeboard -c "\dt"
+sudo -u postgres psql -d noticeboard -c "SELECT id, username, role, created_at FROM users ORDER BY id;"
+sudo -u postgres psql -d noticeboard -c "SELECT id, title, course, author, created_at, expires_at, (expires_at IS NULL OR expires_at > NOW()) AS visible FROM announcements ORDER BY id;"
+ 
+echo "######## CONTAINER DATABASE (Stage 2) ########"
+podman exec db psql -U nbuser -d noticeboard -c "\dt"
+podman exec db psql -U nbuser -d noticeboard -c "SELECT id, username, role, created_at FROM users ORDER BY id;"
+podman exec db psql -U nbuser -d noticeboard -c "SELECT id, title, course, author, created_at, expires_at, (expires_at IS NULL OR expires_at > NOW()) AS visible FROM announcements ORDER BY id;"
+ 
+echo "######## KUBERNETES PODS (Stage 3 + 4) ########"
+echo -n "DB_HOST = "
+kubectl get deploy web -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="DB_HOST")].value}{"\n"}'
+kubectl exec deploy/web -- python -c "
+from app import get_db
+c = get_db(); cur = c.cursor()
+cur.execute('SELECT count(*) FROM users'); u = cur.fetchone()[0]
+cur.execute('SELECT count(*) FROM announcements'); a = cur.fetchone()[0]
+print('Pod sees -> users:', u, '| announcements:', a)
+c.close()"
